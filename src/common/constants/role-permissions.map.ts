@@ -6,3 +6,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   [UserRole.ADMIN]: ['*'], // wildcard = every permission
   [UserRole.USER]: [], // adjust to your actual enum values/roles
 };
+
+export function getPermissionsForRole(role: UserRole): string[] {
+  return ROLE_PERMISSIONS[role] ?? [];
+}

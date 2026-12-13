@@ -15,6 +15,8 @@ import * as bcrypt from 'bcrypt';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ForgetPasswordDto } from './dto/forget-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RequestUser } from 'src/common/types/global.types';
+import { getPermissionsForRole } from 'src/common/constants/role-permissions.map';
 
 @Injectable()
 export class AuthService {
@@ -47,6 +49,7 @@ export class AuthService {
         userId: user.id,
         email: user.email,
         role: user.role,
+        permissions: getPermissionsForRole(user.role),
       });
       this.logger.log(`user logged in ${user.email} (${user.id})`);
       return {
@@ -111,6 +114,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       role: user.role,
+      permissions: getPermissionsForRole(user.role),
     });
   }
 
@@ -139,18 +143,23 @@ export class AuthService {
     throw new Error('Not implemented — pending M6 (Redis) and M7 (Email)');
   }
 
-  private generateTokens(payload: {
-    userId: string;
-    email: string;
-    role: string;
-  }) {
-    const accessToken = this.jwtService.sign(payload);
+  private generateTokens(payload: RequestUser) {
+    const accessToken = this.jwtService.sign(payload, {
+      secret: this.configService.getOrThrow<string>('jwt.accessSecret'),
+      expiresIn: this.configService.getOrThrow<string>(
+        'jwt.accessExpiry',
+      ) as SignOptions['expiresIn'],
+    });
     const refreshToken = this.jwtService.sign(payload, {
       secret: this.configService.getOrThrow<string>('jwt.refreshSecret'),
       expiresIn: this.configService.getOrThrow<string>(
         'jwt.refreshExpiry',
       ) as SignOptions['expiresIn'],
     });
-    return { accessToken, refreshToken };
+    return {
+      accessToken,
+      refreshToken,
+      expiresIn: this.configService.getOrThrow<string>('jwt.accessExpiry'),
+    };
   }
 }
